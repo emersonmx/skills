@@ -1,0 +1,60 @@
+---
+name: git-worktrees
+description: Steps for creating, configuring, finishing and cleaning up git worktrees. Use before spawning a subagent that changes files, squash-merging a branch, removing a worktree, or listing unmerged branches.
+---
+
+# Git worktrees
+
+## Create
+
+- Location: `<repo>/.claude/worktrees/<name>`, chosen by the harness. If
+  `git check-ignore -q .claude/worktrees/x` fails, add `.claude/worktrees/` to
+  the repo's own `.gitignore` (never the global one) and commit that on the
+  worktree's branch.
+- Spawn the subagent with `isolation: "worktree"` and give it the branch name,
+  its base and the direnv steps below. Its first steps:
+  1. `git branch -m <branch>`
+  2. Only when the base isn't `origin/main` (unpushed local `main`, stacked
+     work): `git reset --hard <base>`, safe right after creation.
+- Its final answer reports the worktree path and branch.
+
+## Local config
+
+- Untracked files a worktree needs (`.env*`, `.envrc`, `local.properties`,
+  `*.local.*`, keystores) are listed in the repo's `.worktreeinclude`
+  (`.gitignore` syntax, repo root); the harness copies the gitignored files it
+  matches. Never list `.claude/settings.local.json`.
+- If that file is missing or incomplete, check
+  `git ls-files --others --ignored --exclude-standard` (skip build outputs,
+  caches, `node_modules`, captures, personal notes), add what is needed and
+  commit it on the worktree's branch.
+
+## direnv
+
+Only for repos with an `.envrc`:
+
+- If `direnv status` in the root shows `Found RC allowed 0`, run
+  `direnv allow .` in the new worktree. Otherwise don't allow anything: tell
+  the user.
+- Run every command in the worktree through `direnv exec . <command>`.
+
+## Finish (squash merge)
+
+From the main checkout, only when the user asks:
+
+1. `git status -sb`
+2. `git merge --squash <branch>` and one Conventional Commit, with `Closes #N`
+   when it resolves an issue. Never a merge commit or a fast-forward.
+3. Clean up as below, plus `git push origin --delete <branch>`.
+4. Push `main`; `Closes #N` closes the issue (don't `gh issue close`).
+
+## Clean up
+
+- `git worktree remove <path>` and `git branch -D <branch>` together (`-D`
+  because squash merges aren't seen as merged).
+- Leave remote branches alone unless asked or squash-merging.
+
+## Unmerged branches
+
+A branch is already in `main` when `git merge-tree --write-tree main <branch>`
+prints the tree of `main` (`git rev-parse 'main^{tree}'`).

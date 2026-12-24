@@ -20,11 +20,14 @@ description: Steps for creating, configuring, finishing and cleaning up git work
 
 ## Local config
 
-- Untracked files a worktree needs (`.env*`, `.envrc`, `local.properties`,
-  `*.local.*`, keystores) are listed in the repo's `.worktreeinclude`
-  (`.gitignore` syntax, repo root); the harness copies the gitignored files it
-  matches. Never list `.claude/settings.local.json`.
-- If that file is missing or incomplete, check
+- Untracked files a worktree needs (e.g. `local.properties`) are listed in the
+  repo's `.worktreeinclude` (`.gitignore` syntax, repo root); the harness copies
+  the gitignored files it matches. List exact names, since broad patterns catch
+  files that must never be copied:
+  - `.envrc`: direnv blocks the copy; the main checkout's one is used instead.
+  - `.claude/settings.local.json`: personal settings, matched by `*.local.*`.
+- List `.env` only when a tool reads the file directly.
+- If `.worktreeinclude` is missing or incomplete, check
   `git ls-files --others --ignored --exclude-standard` (skip build outputs,
   caches, `node_modules`, captures, personal notes), add what is needed and
   commit it on the worktree's branch.
@@ -33,9 +36,11 @@ description: Steps for creating, configuring, finishing and cleaning up git work
 
 Only for repos with an `.envrc`:
 
-- Run every command in the worktree through
-  `direnv exec <main checkout> <command>`: it stays in the worktree directory
-  but loads the environment the user already approved in the main checkout.
+- Run every command from inside the worktree, through
+  `direnv exec <main checkout> <command>`, where `<main checkout>` is the
+  absolute path on the first line of `git worktree list`. It loads the
+  environment the user already approved there and keeps the current directory,
+  so calling it from the main checkout would run the command there instead.
 - If direnv reports the `.envrc` as blocked, stop and tell the user. Approving
   it is the user's decision.
 

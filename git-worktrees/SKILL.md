@@ -27,10 +27,10 @@ description: Steps for creating, configuring, finishing and cleaning up git work
   - `.envrc`: direnv blocks the copy; the main checkout's one is used instead.
   - `.claude/settings.local.json`: personal settings, matched by `*.local.*`.
 - List `.env` only when a tool reads the file directly.
-- If `.worktreeinclude` is missing or incomplete, check
-  `git ls-files --others --ignored --exclude-standard` (skip build outputs,
-  caches, `node_modules`, captures, personal notes), add what is needed and
-  commit it on the worktree's branch.
+- A repo without a `.worktreeinclude` is normal: it means no file needs copying.
+  Create or extend it only when a command fails in the worktree because a
+  specific ignored file is missing: add that file's exact name and commit it on
+  the worktree's branch.
 
 ## direnv
 

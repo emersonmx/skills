@@ -33,10 +33,11 @@ description: Steps for creating, configuring, finishing and cleaning up git work
 
 Only for repos with an `.envrc`:
 
-- If `direnv status` in the root shows `Found RC allowed 0`, run
-  `direnv allow .` in the new worktree. Otherwise don't allow anything: tell
-  the user.
-- Run every command in the worktree through `direnv exec . <command>`.
+- Run every command in the worktree through
+  `direnv exec <main checkout> <command>`: it stays in the worktree directory
+  but loads the environment the user already approved in the main checkout.
+- If direnv reports the `.envrc` as blocked, stop and tell the user. Approving
+  it is the user's decision.
 
 ## Finish (squash merge)
 
